@@ -10,14 +10,28 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as MinorIndexRouteImport } from './routes/minor/index'
+import { Route as MinorNewRouteImport } from './routes/minor/new'
 import { Route as TroubleshootingIndexRouteImport } from './routes/troubleshooting/index'
 import { Route as TroubleshootingNewRouteImport } from './routes/troubleshooting/new'
+import { Route as MinorIdIndexRouteImport } from './routes/minor/$id/index'
+import { Route as MinorIdEditRouteImport } from './routes/minor/$id/edit'
 import { Route as TroubleshootingIdIndexRouteImport } from './routes/troubleshooting/$id/index'
 import { Route as TroubleshootingIdEditRouteImport } from './routes/troubleshooting/$id/edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MinorIndexRoute = MinorIndexRouteImport.update({
+  id: '/minor/',
+  path: '/minor/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MinorNewRoute = MinorNewRouteImport.update({
+  id: '/minor/new',
+  path: '/minor/new',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TroubleshootingIndexRoute = TroubleshootingIndexRouteImport.update({
@@ -28,6 +42,16 @@ const TroubleshootingIndexRoute = TroubleshootingIndexRouteImport.update({
 const TroubleshootingNewRoute = TroubleshootingNewRouteImport.update({
   id: '/troubleshooting/new',
   path: '/troubleshooting/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MinorIdIndexRoute = MinorIdIndexRouteImport.update({
+  id: '/minor/$id/',
+  path: '/minor/$id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MinorIdEditRoute = MinorIdEditRouteImport.update({
+  id: '/minor/$id/edit',
+  path: '/minor/$id/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TroubleshootingIdIndexRoute = TroubleshootingIdIndexRouteImport.update({
@@ -43,55 +67,83 @@ const TroubleshootingIdEditRoute = TroubleshootingIdEditRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/minor/new': typeof MinorNewRoute
   '/troubleshooting/new': typeof TroubleshootingNewRoute
+  '/minor/': typeof MinorIndexRoute
   '/troubleshooting/': typeof TroubleshootingIndexRoute
+  '/minor/$id/edit': typeof MinorIdEditRoute
   '/troubleshooting/$id/edit': typeof TroubleshootingIdEditRoute
+  '/minor/$id/': typeof MinorIdIndexRoute
   '/troubleshooting/$id/': typeof TroubleshootingIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/minor/new': typeof MinorNewRoute
   '/troubleshooting/new': typeof TroubleshootingNewRoute
+  '/minor': typeof MinorIndexRoute
   '/troubleshooting': typeof TroubleshootingIndexRoute
+  '/minor/$id/edit': typeof MinorIdEditRoute
   '/troubleshooting/$id/edit': typeof TroubleshootingIdEditRoute
+  '/minor/$id': typeof MinorIdIndexRoute
   '/troubleshooting/$id': typeof TroubleshootingIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/minor/new': typeof MinorNewRoute
   '/troubleshooting/new': typeof TroubleshootingNewRoute
+  '/minor/': typeof MinorIndexRoute
   '/troubleshooting/': typeof TroubleshootingIndexRoute
+  '/minor/$id/edit': typeof MinorIdEditRoute
   '/troubleshooting/$id/edit': typeof TroubleshootingIdEditRoute
+  '/minor/$id/': typeof MinorIdIndexRoute
   '/troubleshooting/$id/': typeof TroubleshootingIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/minor/new'
     | '/troubleshooting/new'
+    | '/minor/'
     | '/troubleshooting/'
+    | '/minor/$id/edit'
     | '/troubleshooting/$id/edit'
+    | '/minor/$id/'
     | '/troubleshooting/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/minor/new'
     | '/troubleshooting/new'
+    | '/minor'
     | '/troubleshooting'
+    | '/minor/$id/edit'
     | '/troubleshooting/$id/edit'
+    | '/minor/$id'
     | '/troubleshooting/$id'
   id:
     | '__root__'
     | '/'
+    | '/minor/new'
     | '/troubleshooting/new'
+    | '/minor/'
     | '/troubleshooting/'
+    | '/minor/$id/edit'
     | '/troubleshooting/$id/edit'
+    | '/minor/$id/'
     | '/troubleshooting/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  MinorNewRoute: typeof MinorNewRoute
   TroubleshootingNewRoute: typeof TroubleshootingNewRoute
+  MinorIndexRoute: typeof MinorIndexRoute
   TroubleshootingIndexRoute: typeof TroubleshootingIndexRoute
+  MinorIdEditRoute: typeof MinorIdEditRoute
   TroubleshootingIdEditRoute: typeof TroubleshootingIdEditRoute
+  MinorIdIndexRoute: typeof MinorIdIndexRoute
   TroubleshootingIdIndexRoute: typeof TroubleshootingIdIndexRoute
 }
 
@@ -102,6 +154,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/minor/': {
+      id: '/minor/'
+      path: '/minor'
+      fullPath: '/minor/'
+      preLoaderRoute: typeof MinorIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/minor/new': {
+      id: '/minor/new'
+      path: '/minor/new'
+      fullPath: '/minor/new'
+      preLoaderRoute: typeof MinorNewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/troubleshooting/': {
@@ -116,6 +182,20 @@ declare module '@tanstack/react-router' {
       path: '/troubleshooting/new'
       fullPath: '/troubleshooting/new'
       preLoaderRoute: typeof TroubleshootingNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/minor/$id/': {
+      id: '/minor/$id/'
+      path: '/minor/$id'
+      fullPath: '/minor/$id/'
+      preLoaderRoute: typeof MinorIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/minor/$id/edit': {
+      id: '/minor/$id/edit'
+      path: '/minor/$id/edit'
+      fullPath: '/minor/$id/edit'
+      preLoaderRoute: typeof MinorIdEditRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/troubleshooting/$id/': {
@@ -137,9 +217,13 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  MinorNewRoute: MinorNewRoute,
   TroubleshootingNewRoute: TroubleshootingNewRoute,
+  MinorIndexRoute: MinorIndexRoute,
   TroubleshootingIndexRoute: TroubleshootingIndexRoute,
+  MinorIdEditRoute: MinorIdEditRoute,
   TroubleshootingIdEditRoute: TroubleshootingIdEditRoute,
+  MinorIdIndexRoute: MinorIdIndexRoute,
   TroubleshootingIdIndexRoute: TroubleshootingIdIndexRoute,
 }
 export const routeTree = rootRouteImport

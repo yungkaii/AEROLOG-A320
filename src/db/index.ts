@@ -120,11 +120,57 @@ export async function ensureDatabaseInitialized() {
     );
   `)
 
+  await client.execute(`
+    CREATE TABLE IF NOT EXISTS minor_logs (
+      id TEXT PRIMARY KEY,
+      aircraft_registration TEXT NOT NULL,
+      afml_number TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'OPEN',
+      trouble TEXT NOT NULL,
+      date TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `)
+
+  await client.execute(`
+    CREATE TABLE IF NOT EXISTS minor_log_media (
+      id TEXT PRIMARY KEY,
+      minor_log_id TEXT NOT NULL,
+      media_type TEXT NOT NULL,
+      url TEXT,
+      thumbnail_url TEXT,
+      caption TEXT,
+      file_name TEXT,
+      file_size INTEGER,
+      mime_type TEXT,
+      duration INTEGER,
+      chunk_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (minor_log_id) REFERENCES minor_logs(id) ON DELETE CASCADE
+    );
+  `)
+
+  await client.execute(`
+    CREATE TABLE IF NOT EXISTS minor_log_media_chunks (
+      id TEXT PRIMARY KEY,
+      media_id TEXT NOT NULL,
+      chunk_index INTEGER NOT NULL,
+      data TEXT NOT NULL,
+      FOREIGN KEY (media_id) REFERENCES minor_log_media(id) ON DELETE CASCADE
+    );
+  `)
+
   // Indexes for high performance searches
   await client.execute(`CREATE INDEX IF NOT EXISTS idx_tr_reg ON troubleshooting_records(aircraft_registration);`)
   await client.execute(`CREATE INDEX IF NOT EXISTS idx_tr_ata ON troubleshooting_records(ata_chapter);`)
   await client.execute(`CREATE INDEX IF NOT EXISTS idx_tr_date ON troubleshooting_records(date DESC);`)
   await client.execute(`CREATE INDEX IF NOT EXISTS idx_tr_pinned ON troubleshooting_records(is_pinned);`)
+  await client.execute(`CREATE INDEX IF NOT EXISTS idx_ml_reg ON minor_logs(aircraft_registration);`)
+  await client.execute(`CREATE INDEX IF NOT EXISTS idx_ml_status ON minor_logs(status);`)
+  await client.execute(`CREATE INDEX IF NOT EXISTS idx_ml_date ON minor_logs(date DESC);`)
+  await client.execute(`CREATE INDEX IF NOT EXISTS idx_mlm_log_id ON minor_log_media(minor_log_id);`)
+  await client.execute(`CREATE INDEX IF NOT EXISTS idx_mlmc_media_idx ON minor_log_media_chunks(media_id, chunk_index);`)
 
   // Check if we need to seed demo data
   const countRes = await client.execute('SELECT COUNT(*) as count FROM troubleshooting_records;')

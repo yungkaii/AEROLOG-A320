@@ -5,8 +5,11 @@ import {
   ArrowRight,
   RotateCw,
   FileDown,
+  ClipboardList,
+  Plus,
 } from 'lucide-react'
 import { useDashboardStats } from '../lib/api-client'
+import { useMinorLogStats } from '../lib/minor-api-client'
 import SearchBar from '../components/SearchBar'
 import RecordCard from '../components/RecordCard'
 import LoadingState from '../components/LoadingState'
@@ -21,6 +24,7 @@ export const Route = createFileRoute('/')({
 function DashboardPage() {
   const navigate = useNavigate()
   const { data: stats, isLoading, isError, refetch } = useDashboardStats()
+  const { data: minorStats } = useMinorLogStats()
   const [activeTab, setActiveTab] = useState<'recent' | 'updated'>('recent')
   const [searchQuery, setSearchQuery] = useState('')
   const [showBackupModal, setShowBackupModal] = useState(false)
@@ -232,6 +236,48 @@ function DashboardPage() {
               <div className="text-amber-500 font-semibold">BOOKMARK</div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* MINOR / AFML QUICK LOG STRIP */}
+      <div className="p-4 sm:p-5 rounded-sm border border-sky-500/35 bg-white dark:bg-[#111622] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden">
+        <div className="absolute left-0 top-0 bottom-0 w-1 bg-sky-500" />
+        <div className="space-y-1.5 pl-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-sky-600 dark:text-sky-400">
+              <ClipboardList className="w-3.5 h-3.5" />
+              <span>// MINOR / AFML QUICK LOG MODE</span>
+            </span>
+            <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-xs bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold">
+              OPEN: {minorStats?.openCount ?? 0}
+            </span>
+            <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-xs bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30 font-bold">
+              REOPEN: {minorStats?.reopenCount ?? 0}
+            </span>
+            <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-xs bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold">
+              CLOSED: {minorStats?.closedCount ?? 0}
+            </span>
+          </div>
+          <p className="text-xs font-mono text-slate-600 dark:text-slate-400">
+            Dokumentasi cepat trouble ringan: Registrasi, Nomor AFML, status OPEN/REOPEN, serta lampiran foto &amp; video.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 pl-2 md:pl-0">
+          <Link
+            to="/minor"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 dark:border-[#24324a] bg-slate-50 dark:bg-[#0c1018] hover:border-sky-500 text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-200 transition"
+          >
+            <span>BUKA MINOR LOG ({minorStats?.totalLogs ?? 0})</span>
+            <ArrowRight className="w-3.5 h-3.5 text-sky-500" />
+          </Link>
+          <Link
+            to="/minor/new"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm bg-sky-500 hover:bg-sky-400 text-slate-950 font-mono text-xs font-bold uppercase tracking-wider shadow-xs transition"
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            <span>+ MINOR LOG</span>
+          </Link>
         </div>
       </div>
 
