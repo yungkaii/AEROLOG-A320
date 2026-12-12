@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
+  FileDown,
 } from 'lucide-react'
 import type { SearchFilterParams } from '../../types/techlog'
 import { useSearchRecords } from '../../lib/api-client'
@@ -16,6 +17,7 @@ import FilterBar from '../../components/FilterBar'
 import RecordCard from '../../components/RecordCard'
 import EmptyState from '../../components/EmptyState'
 import LoadingState from '../../components/LoadingState'
+import PdfBackupModal from '../../components/PdfBackupModal'
 
 export const Route = createFileRoute('/troubleshooting/')({
   validateSearch: (search: Record<string, unknown>): SearchFilterParams => {
@@ -40,6 +42,7 @@ function TroubleshootingListPage() {
   const searchParams = Route.useSearch()
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card')
   const [showFilters, setShowFilters] = useState(false)
+  const [showBackupModal, setShowBackupModal] = useState(false)
   const [localSearch, setLocalSearch] = useState(searchParams.query || '')
 
   // Keep local search input synced if searchParams.query changes externally
@@ -109,7 +112,7 @@ function TroubleshootingListPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
           {/* View mode toggle */}
           <div className="flex items-center p-0.5 rounded-sm border border-slate-300 dark:border-[#20293a] bg-white dark:bg-[#111622]">
             <button
@@ -150,6 +153,17 @@ function TroubleshootingListPage() {
           >
             <Filter className="w-3.5 h-3.5 text-amber-500" />
             <span>[FILTERS]</span>
+          </button>
+
+          {/* PDF Backup Button */}
+          <button
+            type="button"
+            onClick={() => setShowBackupModal(true)}
+            title="Backup troubleshooting logs as PDF"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono uppercase tracking-wider rounded-sm border border-slate-300 dark:border-[#20293a] bg-white dark:bg-[#111622] text-slate-700 dark:text-slate-300 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 transition"
+          >
+            <FileDown className="w-3.5 h-3.5 text-amber-500" />
+            <span>[BACKUP PDF]</span>
           </button>
 
           {/* New Troubleshooting Button */}
@@ -275,6 +289,13 @@ function TroubleshootingListPage() {
           </button>
         </div>
       )}
+      {/* PDF Backup Modal */}
+      <PdfBackupModal
+        isOpen={showBackupModal}
+        onClose={() => setShowBackupModal(false)}
+        activeFilters={searchParams}
+        filteredTotal={total}
+      />
     </div>
   )
 }

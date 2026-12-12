@@ -152,13 +152,8 @@ async function attachImagesToRecords(records: schema.TroubleshootingRecord[]): P
   }))
 }
 
-// 2. Search & Filter
-export async function searchTroubleshootingRecords(params: SearchFilterParams): Promise<{
-  records: TroubleshootingRecordWithImages[]
-  total: number
-}> {
-  await ensureDatabaseInitialized()
-
+// Helper to build WHERE conditions for search & export
+function buildSearchConditions(params: SearchFilterParams) {
   const conditions = []
 
   if (params.query && params.query.trim()) {
@@ -187,9 +182,6 @@ export async function searchTroubleshootingRecords(params: SearchFilterParams): 
         )
       )
     }
-
-    // Save to recent searches
-    await addRecentSearch(rawQuery)
   }
 
   if (params.aircraftRegistration && params.aircraftRegistration !== 'ALL') {
@@ -229,7 +221,21 @@ export async function searchTroubleshootingRecords(params: SearchFilterParams): 
     )
   }
 
-  const whereClause = conditions.length > 0 ? and(...conditions) : undefined
+  return conditions.length > 0 ? and(...conditions) : undefined
+}
+
+// 2. Search & Filter
+export async function searchTroubleshootingRecords(params: SearchFilterParams): Promise<{
+  records: TroubleshootingRecordWithImages[]
+  total: number
+}> {
+  await ensureDatabaseInitialized()
+
+  if (params.query && params.query.trim()) {
+    await addRecentSearch(params.query.trim())
+  }
+
+  const whereClause = buildSearchConditions(params)
 
   const countQuery = db
     .select({ count: sql<number>`count(*)` })
@@ -259,6 +265,136 @@ export async function searchTroubleshootingRecords(params: SearchFilterParams): 
   const records = await attachImagesToRecords(rows)
 
   return { records, total }
+}
+
+// 2b. Safe Batched Export for PDF Backup (respects serverless response size limits)
+export async function exportTroubleshootingRecordsBatch(
+  params: SearchFilterParams & { includeImages?: boolean }
+): Promise<{
+  records: TroubleshootingRecordWithImages[]
+  imageCounts: Record<string, number>
+  total: number
+  nextOffset: number | null
+}> {
+  await ensureDatabaseInitialized()
+
+  const includeImages = Boolean(params.includeImages)
+  const whereClause = buildSearchConditions(params)
+
+  const countQuery = db
+    .select({ count: sql<number>`count(*)` })
+    .from(schema.troubleshootingRecords)
+
+  if (whereClause) {
+    countQuery.where(whereClause)
+  }
+  const countRes = await countQuery
+  const total = Number(countRes[0]?.count ?? 0)
+
+  const offset = params.offset || 0
+  if (total === 0 || offset >= total) {
+    return { records: [], imageCounts: {}, total, nextOffset: null }
+  }
+
+  const maxBatchLimit = includeImages ? 10 : 100
+  const requestedLimit = params.limit || maxBatchLimit
+  const limit = Math.min(Math.max(1, requestedLimit), maxBatchLimit)
+
+  const recordsQuery = db
+    .select()
+    .from(schema.troubleshootingRecords)
+    .orderBy(desc(schema.troubleshootingRecords.date), desc(schema.troubleshootingRecords.createdAt))
+    .limit(limit)
+    .offset(offset)
+
+  if (whereClause) {
+    recordsQuery.where(whereClause)
+  }
+
+  const rows = await recordsQuery
+  if (rows.length === 0) {
+    return { records: [], imageCounts: {}, total, nextOffset: null }
+  }
+
+  const imageCounts: Record<string, number> = {}
+
+  if (!includeImages) {
+    // Only fetch image counts (no base64 URLs) for fast, lightweight backup
+    const recordIds = rows.map((r) => r.id)
+    const countRows = await db
+      .select({
+        recordId: schema.troubleshootingImages.recordId,
+        count: sql<number>`count(*)`,
+      })
+      .from(schema.troubleshootingImages)
+      .where(
+        sql`${schema.troubleshootingImages.recordId} IN (${sql.join(
+          recordIds.map((id) => sql`${id}`),
+          sql`, `
+        )})`
+      )
+      .groupBy(schema.troubleshootingImages.recordId)
+
+    for (const c of countRows) {
+      imageCounts[c.recordId] = Number(c.count)
+    }
+
+    const records: TroubleshootingRecordWithImages[] = rows.map((r) => ({
+      id: r.id,
+      aircraftType: r.aircraftType,
+      aircraftRegistration: r.aircraftRegistration,
+      aircraftMSN: r.aircraftMSN,
+      effectivity: r.effectivity,
+      faultMessage: r.faultMessage,
+      troubleshootingManual: r.troubleshootingManual,
+      date: r.date,
+      ATAChapter: r.ATAChapter,
+      ATASection: r.ATASection,
+      defect: r.defect,
+      troubleshootingAction: r.troubleshootingAction,
+      finding: r.finding,
+      rectification: r.rectification,
+      result: r.result,
+      partNumber: r.partNumber,
+      serialNumber: r.serialNumber,
+      jobCardNumber: r.jobCardNumber,
+      workOrderNumber: r.workOrderNumber,
+      referenceDocument: r.referenceDocument,
+      technicianName: r.technicianName,
+      notes: r.notes,
+      isPinned: Boolean(r.isPinned),
+      tags: parseTags(r.tags),
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+      images: [],
+    }))
+
+    const nextOffset = offset + records.length < total ? offset + records.length : null
+    return { records, imageCounts, total, nextOffset }
+  }
+
+  // With images: attach and cap response size safely under ~2.8MB for Vercel serverless
+  const fullRecords = await attachImagesToRecords(rows)
+  const MAX_PAYLOAD_BYTES = 2_800_000
+  const safeBatch: TroubleshootingRecordWithImages[] = []
+  let estimatedBytes = 0
+
+  for (const rec of fullRecords) {
+    const recSize =
+      2048 +
+      rec.images.reduce((acc, img) => acc + (img.url?.length || 0) + (img.caption?.length || 0) + 128, 0)
+
+    if (safeBatch.length > 0 && estimatedBytes + recSize > MAX_PAYLOAD_BYTES) {
+      break
+    }
+
+    safeBatch.push(rec)
+    imageCounts[rec.id] = rec.images.length
+    estimatedBytes += recSize
+  }
+
+  const nextOffset = offset + safeBatch.length < total ? offset + safeBatch.length : null
+  return { records: safeBatch, imageCounts, total, nextOffset }
 }
 
 // 3. Get By ID
@@ -504,7 +640,7 @@ export async function addRecentSearch(query: string): Promise<void> {
   // Server-side length limit to prevent oversized strings in database
   const q = query.trim().substring(0, 200)
   const id = `rs_${Date.now()}`
-  
+
   // Remove duplicate if exists
   await client.execute({
     sql: 'DELETE FROM recent_searches WHERE lower(query) = ?;',

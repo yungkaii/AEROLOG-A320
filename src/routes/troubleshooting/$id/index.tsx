@@ -5,6 +5,8 @@ import {
   Edit,
   Trash2,
   Printer,
+  FileDown,
+  Loader2,
   Star,
   Plane,
   Calendar,
@@ -22,6 +24,7 @@ import ConfirmationModal from '../../../components/ConfirmationModal'
 import LoadingState from '../../../components/LoadingState'
 import { useRecord, useDeleteRecord, useTogglePin } from '../../../lib/api-client'
 import { A320_ATA_CHAPTERS } from '../../../lib/a320-data'
+import { generateSingleRecordPdf } from '../../../lib/pdf-backup'
 import { useToast } from '../../../components/Toast'
 
 export const Route = createFileRoute('/troubleshooting/$id/')({
@@ -38,6 +41,7 @@ function TroubleshootingDetailPage() {
 
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [isExportingPdf, setIsExportingPdf] = useState(false)
 
   if (isLoading) {
     return <LoadingState message="Loading troubleshooting details & evidence photos..." />
@@ -132,6 +136,19 @@ REF: ${record.referenceDocument || 'N/A'}`
     window.print()
   }
 
+  const handleExportPdf = async () => {
+    setIsExportingPdf(true)
+    try {
+      const res = await generateSingleRecordPdf(record, { includeImages: true })
+      success(`Saved PDF: ${res.fileName} (${res.pageCount} page${res.pageCount > 1 ? 's' : ''})`)
+    } catch (err) {
+      console.error(err)
+      error('Failed to generate PDF for this record.')
+    } finally {
+      setIsExportingPdf(false)
+    }
+  }
+
   const handleTogglePin = () => {
     togglePinMutation.mutate(record.id, {
       onSuccess: (newPinned) => {
@@ -185,6 +202,22 @@ REF: ${record.referenceDocument || 'N/A'}`
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{copied ? 'COPIED' : 'COPY SUMMARY'}</span>
+          </button>
+
+          {/* Direct PDF Export */}
+          <button
+            type="button"
+            disabled={isExportingPdf}
+            onClick={() => void handleExportPdf()}
+            title="Download this troubleshooting sheet as PDF"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono uppercase tracking-wider rounded-sm border border-slate-300 dark:border-[#20293a] bg-white dark:bg-[#111622] text-slate-700 dark:text-slate-300 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 disabled:opacity-60 transition"
+          >
+            {isExportingPdf ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-500" />
+            ) : (
+              <FileDown className="w-3.5 h-3.5 text-amber-500" />
+            )}
+            <span className="hidden sm:inline">{isExportingPdf ? 'SAVING PDF...' : 'SAVE PDF'}</span>
           </button>
 
           {/* Print / Export */}

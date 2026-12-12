@@ -4,12 +4,14 @@ import {
   Star,
   ArrowRight,
   RotateCw,
+  FileDown,
 } from 'lucide-react'
 import { useDashboardStats } from '../lib/api-client'
 import SearchBar from '../components/SearchBar'
 import RecordCard from '../components/RecordCard'
 import LoadingState from '../components/LoadingState'
 import EmptyState from '../components/EmptyState'
+import PdfBackupModal from '../components/PdfBackupModal'
 import { A320_ATA_CHAPTERS } from '../lib/a320-data'
 
 export const Route = createFileRoute('/')({
@@ -21,6 +23,7 @@ function DashboardPage() {
   const { data: stats, isLoading, isError, refetch } = useDashboardStats()
   const [activeTab, setActiveTab] = useState<'recent' | 'updated'>('recent')
   const [searchQuery, setSearchQuery] = useState('')
+  const [showBackupModal, setShowBackupModal] = useState(false)
 
   const handleSearchSubmit = (q: string) => {
     if (q.trim()) {
@@ -68,27 +71,40 @@ function DashboardPage() {
         {/* Top Accent Line */}
         <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-500 via-amber-500/50 to-transparent" />
 
-        <div className="relative z-10 max-w-4xl space-y-5">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-xs bg-slate-900 text-amber-400 dark:bg-[#151c2a] dark:text-amber-400 border border-slate-700 dark:border-[#28354c] tracking-widest uppercase">
-                // A320 TECHNICAL LOGBOOK
-              </span>
-              <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                AME MAINTENANCE ARCHIVE
-              </span>
-              <span className="inline-flex items-center gap-1 font-mono text-[9px] text-emerald-600 dark:text-emerald-400 px-1.5 py-0.2 rounded-xs bg-emerald-500/10 border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span>DATABASE READY</span>
-              </span>
+        <div className="relative z-10 space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+            <div className="space-y-2 max-w-3xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-xs bg-slate-900 text-amber-400 dark:bg-[#151c2a] dark:text-amber-400 border border-slate-700 dark:border-[#28354c] tracking-widest uppercase">
+                  // A320 TECHNICAL LOGBOOK
+                </span>
+                <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                  AME MAINTENANCE ARCHIVE
+                </span>
+                <span className="inline-flex items-center gap-1 font-mono text-[9px] text-emerald-600 dark:text-emerald-400 px-1.5 py-0.2 rounded-xs bg-emerald-500/10 border border-emerald-500/20">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span>DATABASE READY</span>
+                </span>
+              </div>
+
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 uppercase font-sans">
+                Airbus A320 Defect & Troubleshooting History
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
+                Personal engineering database for quick defect symptom lookup, confirmed root-cause findings, component rectifications, and verified photo documentation.
+              </p>
             </div>
 
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 uppercase font-sans">
-              Airbus A320 Defect & Troubleshooting History
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
-              Personal engineering database for quick defect symptom lookup, confirmed root-cause findings, component rectifications, and verified photo documentation.
-            </p>
+            <div className="shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowBackupModal(true)}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-sm border border-slate-300 dark:border-[#28354c] bg-white/90 dark:bg-[#111622] hover:border-amber-500 text-slate-800 dark:text-slate-100 font-mono text-xs font-bold uppercase tracking-wider shadow-xs transition"
+              >
+                <FileDown className="w-4 h-4 text-amber-500" />
+                <span>[BACKUP PDF]</span>
+              </button>
+            </div>
           </div>
 
           {/* Primary Quick Search Bar */}
@@ -305,6 +321,12 @@ function DashboardPage() {
           </div>
         )}
       </div>
+      {/* PDF Backup Modal */}
+      <PdfBackupModal
+        isOpen={showBackupModal}
+        onClose={() => setShowBackupModal(false)}
+        totalRecordsHint={stats.totalRecords}
+      />
     </div>
   )
 }

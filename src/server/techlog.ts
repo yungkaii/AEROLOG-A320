@@ -208,3 +208,21 @@ export const getFilterOptionsFn = createServerFn({ method: 'GET' }).handler(asyn
   const { getFilterOptions } = await import('./techlog-db')
   return getFilterOptions()
 })
+
+// 10. Batched Export for PDF Backup
+const exportBatchSchema = searchParamsSchema.extend({
+  includeImages: z
+    .preprocess((v) => (v === 'true' ? true : v === 'false' ? false : v), z.boolean().optional())
+    .default(false),
+})
+
+export const exportRecordsBatchFn = createServerFn({ method: 'GET' })
+  .validator((d: unknown) => {
+    return exportBatchSchema.parse(d)
+  })
+  .handler(async ({ data }) => {
+    const { requireAuth } = await import('./auth.server')
+    requireAuth()
+    const { exportTroubleshootingRecordsBatch } = await import('./techlog-db')
+    return exportTroubleshootingRecordsBatch(data as SearchFilterParams & { includeImages?: boolean })
+  })
