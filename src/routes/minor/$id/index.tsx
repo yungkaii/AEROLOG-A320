@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Edit,
   Trash2,
+  Printer,
   Calendar,
   FileText,
   Clock,
@@ -90,6 +91,10 @@ TROUBLE: ${log.trouble}`
     setTimeout(() => setCopied(false), 2000)
   }
 
+  const handlePrint = () => {
+    window.print()
+  }
+
   const handleStatusChange = (next: MinorLogStatus) => {
     if (next === log.status) return
     statusMutation.mutate(
@@ -115,8 +120,17 @@ TROUBLE: ${log.trouble}`
 
   return (
     <div className="space-y-5 max-w-4xl mx-auto animate-in fade-in duration-200">
-      {/* Top Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-300 dark:border-[#1e2638] pb-4">
+      {/* Printable Sheet Header (Only visible when printing) */}
+      <div className="hidden print-only mb-6 border-b-2 border-slate-900 pb-4 text-left">
+        <h1 className="text-xl font-bold font-mono">AIRBUS A320 MINOR / AFML MAINTENANCE LOG SHEET</h1>
+        <p className="text-xs text-slate-600 font-mono mt-0.5">
+          AFML: {log.afmlNumber} • A/C: {log.aircraftRegistration} • Record ID: {log.id} • Printed:{' '}
+          {new Date().toLocaleString()}
+        </p>
+      </div>
+
+      {/* Top Toolbar (Hidden when printing) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-300 dark:border-[#1e2638] pb-4 no-print">
         <Link
           to="/minor"
           className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-slate-500 hover:text-slate-900 dark:hover:text-white transition"
@@ -137,6 +151,16 @@ TROUBLE: ${log.trouble}`
               <Copy className="w-3.5 h-3.5" />
             )}
             <span>{copied ? 'COPIED' : 'COPY'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePrint}
+            title="Print technical sheet (A4 formatted)"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono uppercase tracking-wider rounded-sm border border-slate-300 dark:border-[#20293a] bg-white dark:bg-[#111622] text-slate-700 dark:text-slate-300 hover:border-sky-500 transition"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">PRINT SHEET</span>
           </button>
 
           <Link
@@ -186,8 +210,8 @@ TROUBLE: ${log.trouble}`
           </span>
         </div>
 
-        {/* Quick Status Switcher */}
-        <div className="flex items-center justify-between flex-wrap gap-2 pt-3 border-t border-slate-100 dark:border-[#182030]">
+        {/* Quick Status Switcher (Hidden when printing) */}
+        <div className="flex items-center justify-between flex-wrap gap-2 pt-3 border-t border-slate-100 dark:border-[#182030] no-print">
           <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400">
             // UBAH KETERANGAN STATUS CEPAT
           </span>

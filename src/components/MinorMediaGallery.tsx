@@ -143,10 +143,17 @@ export default function MinorMediaGallery({
       {!hideGrid && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {media.map((item, idx) => (
-            <button
+            <div
               key={item.id || idx}
-              type="button"
+              role="button"
+              tabIndex={0}
               onClick={() => handleOpenItem(item)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  handleOpenItem(item)
+                }
+              }}
               className="group relative text-left cursor-pointer rounded-sm border border-slate-300 dark:border-slate-800 bg-slate-950 overflow-hidden shadow-xs hover:border-sky-500/80 transition"
             >
               <div className="aspect-[4/3] w-full overflow-hidden flex items-center justify-center bg-slate-950 relative">
@@ -203,7 +210,7 @@ export default function MinorMediaGallery({
                   </span>
                 )}
               </div>
-            </button>
+            </div>
           ))}
         </div>
       )}
